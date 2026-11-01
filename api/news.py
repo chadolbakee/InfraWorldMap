@@ -250,6 +250,13 @@ NOISE_KEYWORDS = [
     "cyber operation", "cyber campaign", "cyberattack", "cyberespionage",
     "cyber espionage", "cybersecurity", "hackers", "hacking", "malware",
     "ransomware", "phishing", "foils", "thwarts", "foiled", "thwarted",
+    # 기업·규제성 영업 중단/철수 (시장 압박·규제로 사업 종료 — 인프라 피해 아님)
+    #  예) "Telecom company agrees to halt US operations under pressure"
+    "agrees to halt", "agreed to halt", "agrees to shut", "agreed to shut",
+    "agrees to cease", "agreed to cease", "agrees to suspend", "agreed to suspend",
+    "operations under pressure", "wind down", "winding down",
+    "divest", "divestiture", "divestment", "exit the market", "market exit",
+    "regulatory pressure",
 ]
 _NOISE_PATS = _compile(NOISE_KEYWORDS)
 
