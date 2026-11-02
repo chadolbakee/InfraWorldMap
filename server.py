@@ -310,6 +310,10 @@ NOISE_KEYWORDS = [
     "operations under pressure", "wind down", "winding down",
     "divest", "divestiture", "divestment", "exit the market", "market exit",
     "regulatory pressure",
+    # 정치적 비유·비교·논평 (실제 사건이 아니라 수사적 비교/논평)
+    #  예) "Trump downplays Iran war with Vietnam death toll comparison"
+    "downplays", "downplay", "likens", "likened", "analogy",
+    "death toll comparison", "casualty comparison", "war comparison",
 ]
 _NOISE_PATS = _compile(NOISE_KEYWORDS)
 
