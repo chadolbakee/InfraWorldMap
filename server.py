@@ -197,6 +197,30 @@ def has_casualty(text):
 # 규모(magnitude) 언급 = 유의미한 지진 → 인프라 언급 없어도 경고
 _MAG_RE = re.compile(r"\bmagnitude\b|규모|\brichter\b", re.I)
 
+# 규모 숫자 추출 — 뉴스 지진은 규모 6.0 이상일 때만 경고로 유지(그 미만은 강등)
+_QMAG_RE = re.compile(
+    r"(?:magnitude|규모|richter)\s*[-]?\s*([0-9]{1,2}(?:\.[0-9])?)"
+    r"|\b([0-9]{1,2}(?:\.[0-9])?)\s*[-]?\s*magnitude\b"
+    r"|\bM[w]?\s?([0-9]{1,2}(?:\.[0-9])?)\b", re.I)
+
+MIN_NEWS_QUAKE_MAG = 6.0
+
+
+def quake_magnitude(text):
+    """헤드라인에서 지진 규모 숫자를 뽑아 최댓값 반환(없으면 None)."""
+    best = None
+    for m in _QMAG_RE.finditer(text):
+        g = m.group(1) or m.group(2) or m.group(3)
+        if not g:
+            continue
+        try:
+            v = float(g)
+        except ValueError:
+            continue
+        if best is None or v > best:
+            best = v
+    return best
+
 # 인프라 자산 '사고 정황' — 자산 키워드와 함께 나오면 경고로 승격
 _INCIDENT_RE = re.compile(
     r"\b(fire|blaze|explosion|blast|exploded|leak|leaks|spill|rupture|outage|"
@@ -759,9 +783,11 @@ def fetch_country(country, refinery_ok=None):
             #  그 외 자연재해(인프라·인명피해 언급 없음)는 주의로 강등.
             infra = (kw == "refinery") or has_infra_impact(headline)
             _tag = _KW_TAG.get(kw, "") if kw else ""
+            _qmag = quake_magnitude(headline)
             severe = (has_casualty(headline)
                       or _tag == "쓰나미"
-                      or (_tag == "지진" and _MAG_RE.search(headline)))
+                      or (_tag == "지진" and _qmag is not None
+                          and _qmag >= MIN_NEWS_QUAKE_MAG))
             if sev == "critical" and not infra and not severe:
                 sev = "warning"
             # 가해국 공습 강등: 감시국이 '공격 주체'이고 자국 피해·인프라 신호가 없으면
