@@ -581,7 +581,9 @@ def detect_city(text, country):
 # 뉴스 검색 쿼리에 사용할 인프라/재난 키워드 (영어 위주 + 국가명)
 QUERY_TERMS = (
     'earthquake OR flood OR typhoon OR hurricane OR wildfire OR "power outage" '
-    'OR blackout OR explosion OR war OR missile OR "data center" '
+    'OR blackout OR explosion OR fire OR leak OR pipeline OR refinery '
+    'OR accident OR collision OR derailment OR spill '
+    'OR war OR missile OR "data center" '
     'OR infrastructure OR strike OR protest OR "state of emergency"'
 )
 
