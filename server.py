@@ -579,10 +579,13 @@ def detect_city(text, country):
 
 
 # 뉴스 검색 쿼리에 사용할 인프라/재난 키워드 (영어 위주 + 국가명)
+# fire/leak 은 넓게 수집하되(구글뉴스 구-매칭이 불안정해 실제 사고를 놓치므로),
+#  명백한 비유(ceasefire·gunfire·data leak·"fired(해고)" 등)는 아래 _FIRELEAK_METAPHOR_RE
+#  로 수집 단계에서 걸러낸다 -> "맥락을 봐서 가져오기"를 우리 코드로 통제.
 QUERY_TERMS = (
     'earthquake OR flood OR typhoon OR hurricane OR wildfire OR "power outage" '
-    'OR blackout OR explosion OR fire OR leak OR pipeline OR refinery '
-    'OR accident OR collision OR derailment OR spill '
+    'OR blackout OR explosion OR fire OR leak OR spill '
+    'OR pipeline OR refinery OR accident OR collision OR derailment '
     'OR war OR missile OR "data center" '
     'OR infrastructure OR strike OR protest OR "state of emergency"'
 )
@@ -724,6 +727,18 @@ def is_actor_strike(text, country):
     return not victim.search(text)
 
 
+# fire/leak 의 '비유·비사고' 용례 — 수집 단계에서 걸러낸다(맥락 판별)
+#  예) ceasefire, gunfire, crossfire, fire sale, "fired from job", data leak, leaked photos
+_FIRELEAK_METAPHOR_RE = re.compile(
+    r"\bcease[\s-]?fire\b|\bgun\s?fire\b|\bcross\s?fire\b|\bfirepower\b"
+    r"|\bback\s?fire\b|\bcamp\s?fire\b|\bfire\s?sale\b|\bfire drill\b"
+    r"|\bfiring squad\b|\bhire[\s-]and[\s-]fire\b"
+    r"|\bfired (?:from|as|by|for|up)\b|\bfiring of\b"
+    r"|\bdata leak\b|\binfo(?:rmation)? leak\b|\bmemory leak\b"
+    r"|\bleaked (?:photos?|videos?|audio|footage|documents?|emails?|data|reports?)\b",
+    re.I)
+
+
 def fetch_country(country, refinery_ok=None):
     """단일 국가 뉴스 스크래핑 + 심각도 집계."""
     if refinery_ok is None:
@@ -764,6 +779,12 @@ def fetch_country(country, refinery_ok=None):
             # 발행일 기준으로 오래된 기사는 제외 (최근 뉴스만 경고에 반영)
             age = parse_age_hours(pub)
             if age is None or age > MAX_AGE_HOURS:
+                continue
+            # fire/leak 이 비유(휴전·총격·데이터유출 등)이고 실제 사고 신호가 없으면
+            #  수집에서 제외 — fire/leak 은 '맥락을 봐서' 가져온다.
+            if _FIRELEAK_METAPHOR_RE.search(headline) \
+                    and classify(strip_quotes(headline))[0] == "normal" \
+                    and not has_infra_impact(headline):
                 continue
             # 요약(description)은 관련기사·언론사명이 섞여 지저분하므로
             # 심각도 판정은 순수 헤드라인으로만 한다. (따옴표 속 비유는 제외)
