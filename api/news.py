@@ -291,6 +291,12 @@ NOISE_KEYWORDS = [
     "gamblers", "betting", "bettor", "bettors", "sportsbook", "poker",
     "roulette", "slot machine", "jackpot", "lottery", "bookmaker",
     "wager", "wagering", "카지노", "도박", "베팅",
+    # 연대·애도 표명 (사건은 '다른 나라'에서 발생, 이 나라는 위로하는 쪽)
+    #  예) "Egypt expresses solidarity with Serbia over factory explosion"
+    "solidarity with", "expresses solidarity", "in solidarity with",
+    "offers condolences", "sends condolences", "extends condolences",
+    "condolences to", "condolences over", "expresses condolences",
+    "expresses sympathy", "sympathy with", "애도 표", "위로 전", "연대 표",
 ]
 _NOISE_PATS = _compile(NOISE_KEYWORDS)
 
