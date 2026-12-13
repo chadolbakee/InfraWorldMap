@@ -338,6 +338,12 @@ NOISE_KEYWORDS = [
     #  예) "Trump downplays Iran war with Vietnam death toll comparison"
     "downplays", "downplay", "likens", "likened", "analogy",
     "death toll comparison", "casualty comparison", "war comparison",
+    # 도박 / 카지노 / iGaming 업계 (전력 'blackout' 아님 — 베팅/규제 맥락)
+    #  예) "Can Austria's offshore casinos win back players after the blackout?"
+    "casino", "casinos", "igaming", "i-gaming", "gambling", "gambler",
+    "gamblers", "betting", "bettor", "bettors", "sportsbook", "poker",
+    "roulette", "slot machine", "jackpot", "lottery", "bookmaker",
+    "wager", "wagering", "카지노", "도박", "베팅",
 ]
 _NOISE_PATS = _compile(NOISE_KEYWORDS)
 
@@ -347,6 +353,7 @@ _NOISE_SOURCE_RE = re.compile(
     r"\.games\b|\bign\b|polygon|kotaku|pc\s*gamer|gamesradar|eurogamer|"
     r"gamespot|rock paper shotgun|gamerant|dexerto|dot esports|"
     r"goal\.com|\bespn\b|sky\s*sports|football|soccer|"
+    r"igaming|casino|gambling|sbcnews|pokernews|"
     r"billboard|pitchfork|variety|hollywood", re.I)
 
 
