@@ -260,14 +260,36 @@ HISTORICAL_KEYWORDS = [
     "film", "movie", "영화", "drama", "드라마", "novel", "소설",
     "webtoon", "웹툰", "trailer", "예고편", "box office", "박스오피스",
     "actor", "actress", "배우", "album", "앨범",
+    # 회고/설명 기사체 (과거 사건을 되짚음)
+    "years after", "year after", "decade after", "decades after",
+    "looking back", "in retrospect", "revisit", "revisiting",
+    "lessons from", "throwback", "flashback", "retrospective",
+    "년 전", "년 후", "되돌아", "돌아본",
 ]
 _HIST_PATS = _compile(HISTORICAL_KEYWORDS)
-_YEAR_RE = re.compile(r"\b(19\d{2})\b")   # 1900~1999년 언급 = 과거 사건 강력 신호
+# 19xx 또는 20xx 연도. 단, "현재보다 2년 이상 과거"의 연도만 과거사건 신호로 본다
+# (올해·작년·미래 연도·목표연도는 제외).
+_YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
+# 비교 표현("since 2015", "worst ... since 2011")의 연도는 현재 사건의 기준점이라 제외
+_SINCE_YEAR_RE = re.compile(
+    r"\b(?:since|from)\s+(?:\w+\s+){0,3}?(19\d{2}|20\d{2})\b", re.I)
+
+
+def _has_historical_year(text):
+    cur = datetime.now(timezone.utc).year
+    # "since/from 2011" 같은 비교 기준 연도는 과거사건 신호에서 제외
+    compare = set(_SINCE_YEAR_RE.findall(text))
+    for m in _YEAR_RE.finditer(text):
+        if m.group(1) in compare:
+            continue
+        if int(m.group(1)) <= cur - 2:
+            return True
+    return False
 
 
 def looks_historical(text):
     """위험 키워드가 있어도 과거/회고/창작물 맥락이면 True -> 경고 강등."""
-    if _YEAR_RE.search(text):
+    if _has_historical_year(text):
         return True
     for _kw, pat in _HIST_PATS:
         if pat.search(text):
