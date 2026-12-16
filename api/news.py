@@ -296,6 +296,12 @@ NOISE_KEYWORDS = [
     "cyber operation", "cyber campaign", "cyberattack", "cyberespionage",
     "cyber espionage", "cybersecurity", "hackers", "hacking", "malware",
     "ransomware", "phishing", "foils", "thwarts", "foiled", "thwarted",
+    # 데이터/정보 유출 (사이버·개인정보 — 물리적 인프라 피해 아님)
+    #  예) "Singapore Changi Airport data leak affected 1.7 million passengers"
+    "data leak", "data leaks", "data breach", "data breaches",
+    "leaked data", "personal data", "customer data", "user data",
+    "passenger data", "records exposed", "records leaked", "info leak",
+    "information leak", "데이터 유출", "정보 유출", "개인정보",
     # 기업·규제성 영업 중단/철수 (시장 압박·규제로 사업 종료 — 인프라 피해 아님)
     #  예) "Telecom company agrees to halt US operations under pressure"
     "agrees to halt", "agreed to halt", "agrees to shut", "agreed to shut",
