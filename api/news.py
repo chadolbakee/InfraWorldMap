@@ -362,9 +362,23 @@ def looks_weather_record(text):
     return bool(_WEATHER_RECORD_RE.search(text))
 
 
+# "under fire"(비유: 공격·비난받는 중)가 실제 kinetic 신호(드론·미사일·포격·폭발·
+#  사상자 등) 없이 쓰이면 기사체 비유로 보고 강등. 실제 피격엔 kinetic 단어가 동반됨.
+#  예) "Rebuilding Under Fire: How AI Is Shaping Ukraine's Future Infrastructure"
+_UNDERFIRE_RE = re.compile(r"\bunder\s+fire\b", re.I)
+_KINETIC_RE = re.compile(
+    r"\b(?:drones?|missiles?|rockets?|shell(?:ing|ed)?|bomb\w*|air\s*strikes?|"
+    r"artillery|blaze|explosion|exploded|struck|killed|dead|wounded|injured|"
+    r"destroyed|casualt\w*|피격|포격|폭발|사상|사망)\b", re.I)
+
+
+def looks_figurative_fire(text):
+    return bool(_UNDERFIRE_RE.search(text) and not _KINETIC_RE.search(text))
+
+
 def should_demote(text):
     return (looks_historical(text) or looks_noise(text)
-            or looks_weather_record(text))
+            or looks_weather_record(text) or looks_figurative_fire(text))
 
 
 # 지명 필터: 언론사명(예: Yahoo News Singapore)만으로 걸린 엉뚱한 지역 기사 제외.
@@ -657,7 +671,7 @@ def dedupe_by_tag(articles):
 _ACTOR_STRIKE_NOUN = (r"(?:(?:drone|air|aerial|missile|rocket|naval|military)\s+)*"
                       r"(?:strike|strikes|airstrike|airstrikes|air\s+strike|"
                       r"air\s+raid|raid|raids|bombing|shelling|offensive|assault|"
-                      r"forces|military|troops|warplanes|jets|coalition)")
+                      r"attack|attacks|forces|military|troops|warplanes|jets|coalition)")
 _VICTIM_VERB = r"hit|struck|targeted|attacked|bombed|shelled|damaged|destroyed"
 
 
@@ -761,10 +775,14 @@ def fetch_country(country, refinery_ok=None):
                           and _qmag >= MIN_NEWS_QUAKE_MAG))
             if sev == "critical" and not infra and not severe:
                 sev = "warning"
-            # 가해국 공습 강등: 감시국이 '공격 주체'이고 자국 피해·인프라 신호가 없으면
-            #  우리 자산과 무관하므로 정상으로 내린다. (공습·테러 계열에만 보수적 적용)
-            if sev in ("critical", "warning") and _tag in ("공습", "테러") \
-                    and not infra and is_actor_strike(headline, country):
+            # 가해국 공습 강등: 감시국이 '공격 주체'이고 '자국이 당한' 신호가 없으면
+            #  (= 피격 대상은 타국) 우리 자산과 무관하므로 정상으로 내린다.
+            #  is_actor_strike 내부의 victim 검사가 '자국 자산 피격'을 보호하므로
+            #  인프라피해/폭발/화재 태그에도 적용한다. (예: "Ukrainian attack on
+            #  Russian Taganrog drone factory" -> 발생지는 러시아, 우크라 가해자)
+            if sev in ("critical", "warning") \
+                    and _tag in ("공습", "테러", "인프라피해", "폭발", "화재") \
+                    and is_actor_strike(headline, country):
                 sev = "normal"
             if level_rank[sev] > level_rank[worst]:
                 worst = sev
