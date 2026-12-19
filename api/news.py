@@ -376,9 +376,30 @@ def looks_figurative_fire(text):
     return bool(_UNDERFIRE_RE.search(text) and not _KINETIC_RE.search(text))
 
 
+# "pipeline"이 물리 배관이 아니라 비유(인재/영입/신약/영업 파이프라인 등)로 쓰인 경우 강등.
+#  예) "Proposed NCAA rule change poised to disrupt Canadian hockey talent pipeline"
+#  단, 실제 송유관/가스관 맥락(oil·gas·crude 등)이나 kinetic 신호가 있으면 강등하지 않음.
+_FIG_PIPELINE_RE = re.compile(
+    r"\b(?:talent|recruit\w*|hiring|sales|deal|deals|revenue|product|project|"
+    r"develop\w*|data|content|candidate|prospect|immigration|migration|drug|"
+    r"vaccine|clinical|innovation|startup|funding|investment|job|jobs|career|"
+    r"academic|education\w*|student|draft|customer|user|growth|marketing|"
+    r"supply[- ]chain|인재|영입|채용|신약)\s+pipeline\b", re.I)
+_PHYS_PIPELINE_RE = re.compile(
+    r"\b(?:oil|gas|crude|fuel|petroleum|petro|lng|water|pump\w*|energy|"
+    r"refinery|pipe\s*burst|송유관|가스관|원유|천연가스)\b", re.I)
+
+
+def looks_figurative_pipeline(text):
+    return bool(_FIG_PIPELINE_RE.search(text)
+                and not _PHYS_PIPELINE_RE.search(text)
+                and not _KINETIC_RE.search(text))
+
+
 def should_demote(text):
     return (looks_historical(text) or looks_noise(text)
-            or looks_weather_record(text) or looks_figurative_fire(text))
+            or looks_weather_record(text) or looks_figurative_fire(text)
+            or looks_figurative_pipeline(text))
 
 
 # 지명 필터: 언론사명(예: Yahoo News Singapore)만으로 걸린 엉뚱한 지역 기사 제외.
