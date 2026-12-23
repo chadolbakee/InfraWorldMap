@@ -453,6 +453,26 @@ def looks_figurative_pipeline(text):
                 and not _KINETIC_RE.search(text))
 
 
+# 축제·행사(불꽃축제·빛축제·불꽃놀이 등)의 'fire/light'는 사고가 아님 → 강등.
+#  예) "Busan's Jangnim Port Hosts Christmas Eve Light and Fire Festival"
+#  단, 실제 피해 신호(폭발·사상·대피·전소·붕괴 등)가 있으면 강등하지 않음.
+_FESTIVE_RE = re.compile(
+    r"\b(?:fire\s+festival|light\s+festival|lantern\s+festival|"
+    r"fireworks?(?:\s+(?:display|show|festival))?|light\s+show|"
+    r"festival|carnival|parade|celebration\w*|ceremony|gala|fiesta|"
+    r"불꽃\s*축제|빛\s*축제|등\s*축제|불꽃놀이|축제|행사|기념식|카니발|퍼레이드)\b",
+    re.I)
+_FESTIVE_HARM_RE = re.compile(
+    r"\b(?:explosion|exploded|blast|killed|dead|death|wounded|injured|injur\w*|"
+    r"casualt\w*|evacuat\w*|destroyed|gutted|burns?\s+down|burned\s+down|"
+    r"trapped|collaps\w*|stampede|hospitaliz\w*|"
+    r"폭발|사망|사상|부상|대피|전소|붕괴|압사)\b", re.I)
+
+
+def looks_festive_fire(text):
+    return bool(_FESTIVE_RE.search(text) and not _FESTIVE_HARM_RE.search(text))
+
+
 def should_demote(text):
     """위험 키워드가 걸려도 실제 현재 사건이 아니면 True.
 
@@ -460,7 +480,7 @@ def should_demote(text):
     """
     return (looks_historical(text) or looks_noise(text)
             or looks_weather_record(text) or looks_figurative_fire(text)
-            or looks_figurative_pipeline(text))
+            or looks_figurative_pipeline(text) or looks_festive_fire(text))
 
 
 # ---------------------------------------------------------------------------
