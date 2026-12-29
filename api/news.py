@@ -74,6 +74,7 @@ for _tag, _kws in {**CRITICAL_CATEGORIES, **WARNING_CATEGORIES}.items():
         _KW_TAG[_kw] = _tag
 _KW_TAG["refinery"] = "정유시설"
 _KW_TAG["infra_incident"] = "인프라피해"
+_KW_TAG["spill_incident"] = "유출오염"
 
 # 정유시설 특례: 사고 상황일 때만 + 아래 지역에서만 노출
 REFINERY_REGIONS = {"South Korea", "Saudi Arabia", "Mexico",
@@ -416,10 +417,46 @@ def looks_festive_fire(text):
     return bool(_FESTIVE_RE.search(text) and not _FESTIVE_HARM_RE.search(text))
 
 
+# 법원·규제당국의 '가동중단/폐쇄 명령'은 물리 사고가 아니라 법적·행정 조치 → 강등.
+#  예) "Chilean court orders extension of shutdown at Anglo American's copper mine"
+#  단, 실제 피해 신호(폭발·화재·유출·사상 등)가 함께 있으면 강등하지 않음.
+_LEGAL_ACTOR_RE = re.compile(
+    r"\b(?:court|courts|judge|judges|tribunal|supreme\s+court|regulator\w*|"
+    r"watchdog|prosecutor\w*|injunction|lawsuit|sues?|sued|ruling|verdict|"
+    r"법원|판결|대법원|재판|가처분|소송|규제당국)\b", re.I)
+_LEGAL_SHUTDOWN_RE = re.compile(
+    r"\b(?:shutdown|shut\s+down|suspension|suspend\w*|halt\w*|closure|"
+    r"close\w*|ban|banned|가동\s*중단|폐쇄|운영\s*중단)\b", re.I)
+_SHUTDOWN_HARM_RE = re.compile(
+    r"\b(?:explos\w*|exploded|blast|fire|blaze|leak\w*|spill\w*|rupture\w*|"
+    r"killed|dead|death|wounded|injur\w*|casualt\w*|collaps\w*|"
+    r"폭발|화재|누출|유출|파열|사망|사상|부상|붕괴)\b", re.I)
+
+
+def looks_legal_shutdown(text):
+    return bool(_LEGAL_ACTOR_RE.search(text) and _LEGAL_SHUTDOWN_RE.search(text)
+                and not _SHUTDOWN_HARM_RE.search(text))
+
+
+# 유해물질 유출(환경오염 사고)은 경고로 승격한다. (단순 'spill' 비유가 아니라 특정 유형)
+#  예) "copper mining metal spill in the Mapocho River", "Chile Mine Spill"
+_SPILL_RE = re.compile(
+    r"\b(?:oil|crude|fuel|diesel|petroleum|chemical|toxic|hazardous|metal|"
+    r"heavy[- ]metal|mine|mining|tailings|cyanide|mercury|arsenic|acid|"
+    r"sewage|wastewater|radioactive)\s+spills?\b"
+    r"|기름\s*유출|원유\s*유출|중금속\s*유출|화학물질\s*유출|유독물질\s*유출|"
+    r"광미\s*유출|오염물질\s*유출", re.I)
+
+
+def looks_hazard_spill(text):
+    return bool(_SPILL_RE.search(text))
+
+
 def should_demote(text):
     return (looks_historical(text) or looks_noise(text)
             or looks_weather_record(text) or looks_figurative_fire(text)
-            or looks_figurative_pipeline(text) or looks_festive_fire(text))
+            or looks_figurative_pipeline(text) or looks_festive_fire(text)
+            or looks_legal_shutdown(text))
 
 
 # 지명 필터: 언론사명(예: Yahoo News Singapore)만으로 걸린 엉뚱한 지역 기사 제외.
@@ -806,8 +843,12 @@ def fetch_country(country, refinery_ok=None):
             if sev != "critical" and has_infra_impact(headline) \
                     and _INCIDENT_RE.search(headline) and not should_demote(headline):
                 sev, kw = "critical", "infra_incident"
+            # 유해물질 유출(환경오염) 승격: 특정 유출 유형이면 경고
+            if sev != "critical" and looks_hazard_spill(headline) \
+                    and not should_demote(headline):
+                sev, kw = "critical", "spill_incident"
             # 인프라 영향 게이팅: 인프라 피해 OR 인명피해(전지역) OR 규모 있는 지진/쓰나미면 경고 유지
-            infra = (kw == "refinery") or has_infra_impact(headline)
+            infra = (kw in ("refinery", "spill_incident")) or has_infra_impact(headline)
             _tag = _KW_TAG.get(kw, "") if kw else ""
             _qmag = quake_magnitude(headline)
             severe = (has_casualty(headline)
