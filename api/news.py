@@ -774,6 +774,54 @@ def is_actor_strike(text, country):
     return not victim.search(text)
 
 
+# 재외국민 사고: 타국에서 난 재난이 '피해자 국적' 때문에 감시국으로 잡힌 경우
+#  (예: "Korea Confirms Bodies of Two Missing in Nepal Floods" -> 사건은 네팔)
+#  해당 감시국 기준으로는 자국 인프라/영토 사건이 아니므로 강등한다.
+_DISASTER_WORD_RE = re.compile(
+    r"\b(?:flood\w*|earthquake|quake|tsunami|typhoon|hurricane|cyclone|"
+    r"landslide|mudslide|avalanche|wildfire\w*|eruption|volcano|storm|"
+    r"blizzard)\b"
+    r"|홍수|침수|지진|쓰나미|해일|태풍|산사태|눈사태|산불|화산|폭풍", re.I)
+# 흔히 '사건 발생 타국'으로 등장하는 국가명 (감시 44개국 밖 포함)
+_FOREIGN_PLACE_RE = re.compile(
+    r"\b(?:nepal|pakistan|bangladesh|sri\s+lanka|myanmar|burma|laos|cambodia|"
+    r"mongolia|kazakhstan|uzbekistan|kyrgyz\w*|tajik\w*|afghanistan|bhutan|"
+    r"maldives|iran|iraq|syria|yemen|jordan|lebanon|oman|kuwait|qatar|bahrain|"
+    r"turkey|t\u00fcrkiye|greece|italy|spain|portugal|france|germany|poland|"
+    r"ukraine|russia|morocco|algeria|tunisia|libya|egypt|ethiopia|kenya|"
+    r"tanzania|nigeria|ghana|peru|chile|brazil|argentina|bolivia|ecuador|"
+    r"colombia|mexico|guatemala|honduras|haiti|cuba|fiji|papua|vanuatu|"
+    r"네팔|파키스탄|방글라데시|스리랑카|미얀마|라오스|캄보디아|몽골|"
+    r"아프가니스탄|터키|튀르키예|그리스|이탈리아|스페인|프랑스|독일|"
+    r"우크라이나|러시아|모로코|이집트|케냐|페루|칠레|브라질|아르헨티나|"
+    r"콜롬비아|멕시코|아이티|피지)\b", re.I)
+_ABROAD_PREP = r"(?:in|at|near|off|from|across|throughout)\s+(?:the\s+)?"
+
+
+def victims_abroad(text, country):
+    """감시국 국민이 '타국'에서 당한 재난 기사면 True (해당 감시국 기준 강등)."""
+    if not has_casualty(text) or not _DISASTER_WORD_RE.search(text):
+        return False
+    low = text.lower()
+    own = [a.lower() for a in LOCATION_ALIASES.get(country, [])]
+    # 자국이 사건 현장으로 등장(자국 도시명 or "in <자국>")하면 국내 사건 -> 유지
+    if detect_city(text, country):
+        return False
+    for a in own:
+        if re.search(r"\b" + _ABROAD_PREP + re.escape(a) + r"\b", low):
+            return False
+    # 타국이 사건지로 등장?  "in/at/near <F>" 또는 "<F> <재난>"
+    for m in _FOREIGN_PLACE_RE.finditer(low):
+        f = m.group(0)
+        if f in own:
+            continue
+        s, e = m.span()
+        if re.search(r"\b" + _ABROAD_PREP + re.escape(f) + r"\b", low) \
+                or _DISASTER_WORD_RE.search(low[e:e + 22]):
+            return True
+    return False
+
+
 # fire/leak 의 '비유·비사고' 용례 — 수집 단계에서 걸러낸다(맥락 판별)
 #  예) ceasefire, gunfire, crossfire, fire sale, "fired from job", data leak, leaked photos
 _FIRELEAK_METAPHOR_RE = re.compile(
@@ -865,6 +913,11 @@ def fetch_country(country, refinery_ok=None):
             if sev in ("critical", "warning") \
                     and _tag in ("공습", "테러", "인프라피해", "폭발", "화재") \
                     and is_actor_strike(headline, country):
+                sev = "normal"
+            # 재외국민 사고 강등: 타국에서 난 재난이 '피해자 국적' 때문에 감시국으로
+            #  잡힌 경우(예: 네팔 홍수로 한국인 사망)는 자국 사건이 아니므로 강등.
+            if sev in ("critical", "warning") \
+                    and victims_abroad(headline, country):
                 sev = "normal"
             if level_rank[sev] > level_rank[worst]:
                 worst = sev
